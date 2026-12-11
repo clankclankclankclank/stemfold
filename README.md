@@ -1,5 +1,7 @@
 # Stemfold
 
+[Open Stemfold](https://stemfold.vercel.app/)
+
 Stemfold separates a mixed audio file into **vocals** and **instrumental**, then lets you preview, trim and export either stem as a WAV. The React workspace runs on Vercel and processes audio on the listener’s device. An optional Python engine gives Apple Silicon Macs access to the original RoFormer modes.
 
 ## Use the app
