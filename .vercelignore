@@ -1,0 +1,9 @@
+.models/
+.pip-cache/
+.venv/
+__pycache__/
+node_modules/
+dist/
+local.html
+app.py
+requirements.txt

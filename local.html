@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Audio Splitter</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font: 16px/1.5 system-ui, sans-serif;
+      color: #192237;
+      background: #f3f5f9;
+      --muted: #525e73;
+      --line: #dbe1eb;
+      --accent: #3b49c5;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; }
+    main { width: min(100% - 2rem, 45rem); margin: clamp(2rem, 8vh, 6rem) auto; }
+    header { margin-bottom: 1.75rem; }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: clamp(2.25rem, 7vw, 3.75rem); line-height: 1.08; letter-spacing: -.055em; }
+    header p { margin-top: .7rem; color: var(--muted); font-size: 1.05rem; }
+    .panel {
+      padding: clamp(1rem, 4vw, 1.6rem);
+      border: 1px solid var(--line);
+      border-radius: 1.25rem;
+      background: #fff;
+    }
+    .picker {
+      position: relative;
+      display: grid;
+      justify-items: center;
+      gap: .35rem;
+      padding: 2.15rem 1rem;
+      border: 1px dashed #9da9ca;
+      border-radius: .9rem;
+      background: #f7f8ff;
+      text-align: center;
+    }
+    .picker:hover, .picker:focus-within, .picker.dragging { border-color: var(--accent); background: #eef0ff; }
+    .picker:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .picker input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+    .picker input:disabled { cursor: wait; }
+    .picker strong { max-width: 100%; overflow-wrap: anywhere; }
+    .picker small { color: var(--muted); }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; margin-top: 1rem; }
+    button, .download, select, .trim input[type="number"] {
+      border-radius: .65rem;
+      padding: .65rem .95rem;
+      font: inherit;
+      font-weight: 650;
+    }
+    button { border: 1px solid transparent; background: var(--accent); color: #fff; cursor: pointer; }
+    button:hover:not(:disabled) { background: #2c39ae; }
+    button:disabled { background: #e6e9f1; color: #525e73; cursor: default; }
+    select, .trim input[type="number"] { border: 1px solid var(--line); background: #fff; color: inherit; }
+    .quality { display: flex; align-items: center; gap: .55rem; font-size: .92rem; }
+    .status { margin-top: .85rem; color: var(--muted); overflow-wrap: anywhere; }
+    .status:empty { display: none; }
+    .status.error { color: #a02237; }
+    progress { width: 100%; height: .45rem; margin-top: .8rem; accent-color: var(--accent); }
+    #results { margin-top: 1.25rem; }
+    #results h2 { font-size: 1.3rem; margin-bottom: .9rem; }
+    .tracks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
+    .track { display: grid; align-content: start; gap: .65rem; padding: .9rem; border: 1px solid var(--line); border-radius: .85rem; min-width: 0; }
+    .track p { color: var(--muted); font-size: .85rem; }
+    .track h3 { font-size: 1.1rem; }
+    audio { width: 100%; min-width: 0; }
+    .download { justify-self: start; border: 1px solid var(--line); color: #2d3aaa; text-decoration: none; }
+    .download:hover { border-color: var(--accent); }
+    .trim { border-top: 1px solid var(--line); padding-top: .65rem; }
+    .trim summary { cursor: pointer; color: #2d3aaa; font-weight: 650; }
+    .trim-times, .trim-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .trim-times label { display: grid; flex: 1 1 6rem; gap: .2rem; font-size: .85rem; color: var(--muted); }
+    .trim input[type="number"] { width: 100%; min-width: 0; font-weight: 500; }
+    .trim-actions { margin-top: .65rem; }
+    .trim-actions button, .trim-actions .download { padding: .45rem .6rem; font-size: .85rem; }
+    .trim .download:not([href]) { color: var(--muted); pointer-events: none; }
+    .trim .status.error { color: #a02237; }
+    .trim-range { position: relative; height: 2.4rem; margin: .2rem 0 .1rem; }
+    .trim-range::before {
+      content: "";
+      position: absolute;
+      top: 50%;
+      inset-inline: .5rem;
+      height: .38rem;
+      transform: translateY(-50%);
+      border-radius: 1rem;
+      background: linear-gradient(to right, #dbe1eb var(--start, 0%), var(--accent) var(--start, 0%) var(--end, 100%), #dbe1eb var(--end, 100%));
+    }
+    .trim-range input {
+      appearance: none;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      background: transparent;
+      pointer-events: none;
+    }
+    .trim-range input:focus-visible { z-index: 1; }
+    .trim-range input::-webkit-slider-thumb {
+      appearance: none;
+      width: 1rem;
+      height: 1.25rem;
+      border: 2px solid var(--accent);
+      border-radius: .3rem;
+      background: #fff;
+      pointer-events: auto;
+      cursor: ew-resize;
+    }
+    .trim-range input::-moz-range-thumb {
+      width: .8rem;
+      height: 1rem;
+      border: 2px solid var(--accent);
+      border-radius: .3rem;
+      background: #fff;
+      pointer-events: auto;
+      cursor: ew-resize;
+    }
+    @media (max-width: 34rem) { .tracks { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Audio Splitter</h1>
+      <p>Split a song into vocals and instrumental audio, right on your Mac.</p>
+    </header>
+    <form class="panel" id="split-form">
+      <label class="picker" id="picker">
+        <strong id="file-name">Choose an audio file or drop it here</strong>
+        <small id="file-hint">MP3, WAV, M4A, FLAC or OGG · Up to 100 MB and 15 minutes</small>
+        <input id="audio-file" name="audio" type="file"
+          accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg,.opus,.aac,.aiff,.webm"
+          aria-label="Choose an audio file" aria-describedby="file-name file-hint">
+      </label>
+      <div class="actions">
+        <label class="quality">
+          Quality
+          <select id="quality">
+            <option value="high">High quality · slower</option>
+            <option value="fast">Fast</option>
+          </select>
+        </label>
+        <button type="submit" id="split-button" disabled>Split audio</button>
+      </div>
+      <progress id="progress" aria-label="Audio splitting progress" hidden></progress>
+      <p class="status" id="status" role="status"></p>
+    </form>
+    <section class="panel" id="results" aria-labelledby="results-title" hidden>
+      <h2 id="results-title">Separated tracks</h2>
+      <div class="tracks">
+        <article class="track" data-stem="vocals">
+          <div><p>Track A</p><h3>Vocals</h3></div>
+          <audio controls preload="metadata" aria-label="Preview vocals"></audio>
+          <a class="download" download>Download vocals</a>
+        </article>
+        <article class="track" data-stem="instrumental">
+          <div><p>Track B</p><h3>Instrumental</h3></div>
+          <audio controls preload="metadata" aria-label="Preview instrumental"></audio>
+          <a class="download" download>Download instrumental</a>
+        </article>
+      </div>
+    </section>
+  </main>
+  <template id="trimmer">
+    <details class="trim">
+      <summary>Trim track</summary>
+      <div class="trim-range">
+        <input type="range" min="0" step="any" value="0" data-handle="start" aria-label="Start trim position">
+        <input type="range" min="0" step="any" value="100" data-handle="end" aria-label="End trim position">
+      </div>
+      <div class="trim-times">
+        <label>Start (seconds) <input type="number" min="0" step="any" data-time="start" value="0"></label>
+        <label>End (seconds) <input type="number" min="0" step="any" data-time="end"></label>
+      </div>
+      <div class="trim-actions">
+        <button type="button" class="trim-preview" disabled>Play selection</button>
+        <a class="download" download>Download selection</a>
+      </div>
+      <p class="status" role="status"></p>
+    </details>
+  </template>
+  <script>
+    const form = document.querySelector("#split-form");
+    const picker = document.querySelector("#picker");
+    const input = document.querySelector("#audio-file");
+    const fileName = document.querySelector("#file-name");
+    const splitButton = document.querySelector("#split-button");
+    const quality = document.querySelector("#quality");
+    const progress = document.querySelector("#progress");
+    const status = document.querySelector("#status");
+    const results = document.querySelector("#results");
+    const tracks = [...results.querySelectorAll("[data-stem]")];
+    const maxBytes = 100 * 1024 * 1024;
+    let selectedFile = null;
+    let busy = false;
+
+    function mountTrimmer(track, url, baseName) {
+      const fullPlayer = track.querySelector("audio");
+      const trimmer = document.querySelector("#trimmer").content.firstElementChild.cloneNode(true);
+      const timeline = trimmer.querySelector(".trim-range");
+      const start = trimmer.querySelector('[data-time="start"]');
+      const end = trimmer.querySelector('[data-time="end"]');
+      const startHandle = trimmer.querySelector('[data-handle="start"]');
+      const endHandle = trimmer.querySelector('[data-handle="end"]');
+      const previewButton = trimmer.querySelector(".trim-preview");
+      const download = trimmer.querySelector("a");
+      const message = trimmer.querySelector(".status");
+      const preview = new Audio();
+      function stopPreview() {
+        preview.pause();
+        preview.removeAttribute("src");
+        preview.load();
+      }
+
+      function updateRange() {
+        stopPreview();
+        const duration = fullPlayer.duration;
+        const from = start.valueAsNumber;
+        const to = end.valueAsNumber;
+        const valid = Number.isFinite(duration) && duration > 0
+          && from >= 0 && to > from && to <= duration + 0.0000005;
+        previewButton.disabled = !valid;
+        message.classList.toggle("error", !valid);
+        if (!valid) {
+          download.removeAttribute("href");
+          message.textContent = "Choose a start and end within the track.";
+          return;
+        }
+
+        startHandle.value = from;
+        endHandle.value = to;
+        timeline.style.setProperty("--start", `${100 * from / duration}%`);
+        timeline.style.setProperty("--end", `${100 * Math.min(to / duration, 1)}%`);
+        const trimmedUrl = new URL(url, location.href);
+        trimmedUrl.search = new URLSearchParams({ start: from, end: to });
+        download.href = trimmedUrl.href;
+        message.textContent = `${Number((to - from).toFixed(3))} seconds selected`;
+      }
+
+      download.download = `${baseName}-${track.dataset.stem}-trimmed.wav`;
+      fullPlayer.addEventListener("loadedmetadata", () => {
+        if (!Number.isFinite(fullPlayer.duration)) return;
+        for (const control of [start, end, startHandle, endHandle]) {
+          control.max = fullPlayer.duration;
+        }
+        end.value = fullPlayer.duration;
+        updateRange();
+      }, { once: true });
+      for (const [field, handle, isStart] of [[start, startHandle, true], [end, endHandle, false]]) {
+        field.addEventListener("input", updateRange);
+        handle.addEventListener("input", () => {
+          const other = isStart ? end.valueAsNumber : start.valueAsNumber;
+          const limit = isStart ? Math.max(0, other - .001) : Math.min(fullPlayer.duration, other + .001);
+          const snapped = Number(handle.valueAsNumber.toFixed(3));
+          field.value = isStart ? Math.min(snapped, limit) :
+            Math.min(fullPlayer.duration, Math.max(snapped, limit));
+          updateRange();
+        });
+      }
+
+      previewButton.addEventListener("click", () => {
+        if (!preview.paused) {
+          stopPreview();
+          return;
+        }
+        for (const other of tracks) {
+          other.querySelector("audio").pause();
+          if (other !== track) other.stopTrimPreview?.();
+        }
+        preview.src = download.href;
+        preview.play().catch(error => {
+          if (error.name === "AbortError") return;
+          message.classList.add("error");
+          message.textContent = "The selection could not play. Split the audio again if the track expired.";
+        });
+      });
+      for (const event of ["play", "pause", "ended", "emptied"]) {
+        preview.addEventListener(event, () => {
+          previewButton.textContent = preview.paused || preview.ended ? "Play selection" : "Stop preview";
+        });
+      }
+      trimmer.addEventListener("toggle", () => {
+        if (!trimmer.open) stopPreview();
+      });
+      track.stopTrimPreview = stopPreview;
+      track.append(trimmer);
+    }
+
+    for (const track of tracks) {
+      const player = track.querySelector("audio");
+      player.addEventListener("play", () => {
+        for (const other of tracks) {
+          if (other !== track) other.querySelector("audio").pause();
+          other.stopTrimPreview?.();
+        }
+      });
+    }
+
+    function showStatus(message, error = false) {
+      status.textContent = message;
+      status.classList.toggle("error", error);
+    }
+
+    function clearResults() {
+      results.hidden = true;
+      for (const track of tracks) {
+        track.stopTrimPreview?.();
+        delete track.stopTrimPreview;
+        track.querySelector(".trim")?.remove();
+        const player = track.querySelector("audio");
+        player.pause();
+        player.removeAttribute("src");
+        player.load();
+        track.querySelector("a").removeAttribute("href");
+      }
+    }
+
+    function selectFile(file) {
+      selectedFile = file?.size && file.size <= maxBytes ? file : null;
+      fileName.textContent = file?.name || "Choose an audio file or drop it here";
+      splitButton.disabled = !selectedFile;
+      clearResults();
+      if (file && !selectedFile) {
+        showStatus(file.size ? "Choose a file under 100 MB." : "This file is empty.", true);
+      } else {
+        showStatus("");
+      }
+    }
+
+    input.addEventListener("change", () => selectFile(input.files[0]));
+    picker.addEventListener("dragover", event => {
+      event.preventDefault();
+      if (!busy) picker.classList.add("dragging");
+    });
+    picker.addEventListener("dragleave", () => picker.classList.remove("dragging"));
+    picker.addEventListener("drop", event => {
+      event.preventDefault();
+      picker.classList.remove("dragging");
+      if (busy) return;
+      const files = event.dataTransfer.files;
+      if (files.length > 1) {
+        showStatus("Choose one audio file at a time.", true);
+      } else if (files.length === 1) {
+        input.value = "";
+        selectFile(files[0]);
+      }
+    });
+
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      if (busy || !selectedFile) return;
+
+      busy = true;
+      clearResults();
+      input.disabled = true;
+      quality.disabled = true;
+      splitButton.disabled = true;
+      progress.hidden = false;
+      progress.value = 0;
+      showStatus("Reading audio…");
+
+      const file = selectedFile;
+      const body = new FormData();
+      body.append("audio", file);
+      body.append("quality", quality.value);
+      const request = new XMLHttpRequest();
+      request.open("POST", "/split");
+      request.responseType = "json";
+      request.setRequestHeader("X-Requested-With", "AudioSplitter");
+      request.upload.addEventListener("progress", event => {
+        if (event.lengthComputable) progress.value = event.loaded / event.total;
+      });
+      request.upload.addEventListener("load", () => {
+        progress.removeAttribute("value");
+        showStatus(quality.value === "high" ? "Running high-quality separation…" : "Separating vocals and instrumental audio…");
+      });
+      request.addEventListener("load", () => {
+        const urls = request.response?.tracks;
+        if (request.status !== 200 || !urls?.vocals || !urls?.instrumental) {
+          showStatus(request.response?.error || "The audio could not be split.", true);
+          return;
+        }
+
+        const baseName = file.name.replace(/\.[^.]+$/, "") || "audio";
+        for (const track of tracks) {
+          const stem = track.dataset.stem;
+          mountTrimmer(track, urls[stem], baseName);
+          track.querySelector("audio").src = urls[stem];
+          const link = track.querySelector("a");
+          link.href = urls[stem];
+          link.download = `${baseName}-${stem}.wav`;
+        }
+        results.hidden = false;
+        showStatus("Both WAV tracks are ready.");
+      });
+      request.addEventListener("error", () => showStatus("Could not reach the local server.", true));
+      request.addEventListener("loadend", () => {
+        busy = false;
+        input.disabled = false;
+        quality.disabled = false;
+        splitButton.disabled = false;
+        progress.hidden = true;
+      });
+      request.send(body);
+    });
+  </script>
+</body>
+</html>

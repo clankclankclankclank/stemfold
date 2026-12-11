@@ -1,0 +1,9 @@
+.models/
+.pip-cache/
+.venv/
+__pycache__/
+node_modules/
+dist/
+.vercel/
+.env*
+.DS_Store
