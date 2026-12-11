@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Audio Splitter</title>
+  <title>Stemfold</title>
   <style>
     :root {
       color-scheme: light;
       font: 16px/1.5 system-ui, sans-serif;
-      color: #192237;
-      background: #f3f5f9;
-      --muted: #525e73;
-      --line: #dbe1eb;
-      --accent: #3b49c5;
+      color: #29241e;
+      background: #f6f2e9;
+      --muted: #675d50;
+      --line: #e2d9ca;
+      --accent: #9b492f;
     }
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
@@ -20,13 +20,13 @@
     main { width: min(100% - 2rem, 45rem); margin: clamp(2rem, 8vh, 6rem) auto; }
     header { margin-bottom: 1.75rem; }
     h1, h2, h3, p { margin: 0; }
-    h1 { font-size: clamp(2.25rem, 7vw, 3.75rem); line-height: 1.08; letter-spacing: -.055em; }
+    h1 { font-family: "Iowan Old Style", Palatino, Georgia, serif; font-weight: 600; font-size: clamp(2.25rem, 7vw, 3.75rem); line-height: 1.08; letter-spacing: -.055em; }
     header p { margin-top: .7rem; color: var(--muted); font-size: 1.05rem; }
     .panel {
       padding: clamp(1rem, 4vw, 1.6rem);
       border: 1px solid var(--line);
       border-radius: 1.25rem;
-      background: #fff;
+      background: #fffdf8;
     }
     .picker {
       position: relative;
@@ -34,12 +34,12 @@
       justify-items: center;
       gap: .35rem;
       padding: 2.15rem 1rem;
-      border: 1px dashed #9da9ca;
+      border: 1px dashed #b9ab98;
       border-radius: .9rem;
-      background: #f7f8ff;
+      background: #f8f4eb;
       text-align: center;
     }
-    .picker:hover, .picker:focus-within, .picker.dragging { border-color: var(--accent); background: #eef0ff; }
+    .picker:hover, .picker:focus-within, .picker.dragging { border-color: var(--accent); background: #f3e6dc; }
     .picker:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
     .picker input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
     .picker input:disabled { cursor: wait; }
@@ -52,14 +52,14 @@
       font: inherit;
       font-weight: 650;
     }
-    button { border: 1px solid transparent; background: var(--accent); color: #fff; cursor: pointer; }
-    button:hover:not(:disabled) { background: #2c39ae; }
-    button:disabled { background: #e6e9f1; color: #525e73; cursor: default; }
-    select, .trim input[type="number"] { border: 1px solid var(--line); background: #fff; color: inherit; }
+    button { border: 1px solid transparent; background: var(--accent); color: #fffdf8; cursor: pointer; }
+    button:hover:not(:disabled) { background: #813e29; }
+    button:disabled { background: #ede7dc; color: #675d50; cursor: default; }
+    select, .trim input[type="number"] { border: 1px solid var(--line); background: #fffdf8; color: inherit; }
     .quality { display: flex; align-items: center; gap: .55rem; font-size: .92rem; }
     .status { margin-top: .85rem; color: var(--muted); overflow-wrap: anywhere; }
     .status:empty { display: none; }
-    .status.error { color: #a02237; }
+    .status.error { color: #8e3027; }
     progress { width: 100%; height: .45rem; margin-top: .8rem; accent-color: var(--accent); }
     #results { margin-top: 1.25rem; }
     #results h2 { font-size: 1.3rem; margin-bottom: .9rem; }
@@ -68,17 +68,17 @@
     .track p { color: var(--muted); font-size: .85rem; }
     .track h3 { font-size: 1.1rem; }
     audio { width: 100%; min-width: 0; }
-    .download { justify-self: start; border: 1px solid var(--line); color: #2d3aaa; text-decoration: none; }
+    .download { justify-self: start; border: 1px solid var(--line); color: #9b492f; text-decoration: none; }
     .download:hover { border-color: var(--accent); }
     .trim { border-top: 1px solid var(--line); padding-top: .65rem; }
-    .trim summary { cursor: pointer; color: #2d3aaa; font-weight: 650; }
+    .trim summary { cursor: pointer; color: #9b492f; font-weight: 650; }
     .trim-times, .trim-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
     .trim-times label { display: grid; flex: 1 1 6rem; gap: .2rem; font-size: .85rem; color: var(--muted); }
     .trim input[type="number"] { width: 100%; min-width: 0; font-weight: 500; }
     .trim-actions { margin-top: .65rem; }
     .trim-actions button, .trim-actions .download { padding: .45rem .6rem; font-size: .85rem; }
     .trim .download:not([href]) { color: var(--muted); pointer-events: none; }
-    .trim .status.error { color: #a02237; }
+    .trim .status.error { color: #8e3027; }
     .trim-range { position: relative; height: 2.4rem; margin: .2rem 0 .1rem; }
     .trim-range::before {
       content: "";
@@ -88,7 +88,7 @@
       height: .38rem;
       transform: translateY(-50%);
       border-radius: 1rem;
-      background: linear-gradient(to right, #dbe1eb var(--start, 0%), var(--accent) var(--start, 0%) var(--end, 100%), #dbe1eb var(--end, 100%));
+      background: linear-gradient(to right, #e2d9ca var(--start, 0%), var(--accent) var(--start, 0%) var(--end, 100%), #e2d9ca var(--end, 100%));
     }
     .trim-range input {
       appearance: none;
@@ -107,7 +107,7 @@
       height: 1.25rem;
       border: 2px solid var(--accent);
       border-radius: .3rem;
-      background: #fff;
+      background: #fffdf8;
       pointer-events: auto;
       cursor: ew-resize;
     }
@@ -116,7 +116,7 @@
       height: 1rem;
       border: 2px solid var(--accent);
       border-radius: .3rem;
-      background: #fff;
+      background: #fffdf8;
       pointer-events: auto;
       cursor: ew-resize;
     }
@@ -126,7 +126,7 @@
 <body>
   <main>
     <header>
-      <h1>Audio Splitter</h1>
+      <h1>Stemfold</h1>
       <p>Split a song into vocals and instrumental audio, right on your Mac.</p>
     </header>
     <form class="panel" id="split-form">

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowDown, ArrowRight, AudioLines, FileAudio, LockKeyhole, UploadCloud } from 'lucide-react';
+import { ArrowDown, ArrowRight, FileAudio, LockKeyhole, UploadCloud } from 'lucide-react';
 import { localEngineAvailable, releaseTracks, splitAudio } from './audio.js';
 import { TrackCard } from './TrackCard.jsx';
 import './styles.css';
@@ -91,9 +91,8 @@ function App() {
       </header>
       <main className="shell">
         <div className="intro">
-          <div><h1>Separate vocals<br />from any mix<span>.</span></h1>
-          <p>Split a song into vocals and instrumental. Listen to each stem, trim the part you need, and export it as WAV.</p></div>
-          <div className="signal" aria-hidden="true"><AudioLines /><div className="signal-line" /><div className="signal-stems"><span /><span /></div></div>
+          <div><h1>Separate vocals from a mix<span>.</span></h1>
+          <p>Split a song into vocals and instrumental. Preview each track, trim it, and export as WAV.</p></div>
         </div>
         <div className="workspace">
           <section className="panel input-panel" aria-labelledby="input-title">
@@ -127,7 +126,6 @@ function App() {
             {!tracks && <p className="empty"><ArrowDown size={16} /> Your separated tracks will appear here.</p>}
           </section>
         </div>
-        <footer>Audio stays on your device.</footer>
       </main>
     </>
   );
