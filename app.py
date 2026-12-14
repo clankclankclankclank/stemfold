@@ -227,6 +227,8 @@ def main():
     parser.add_argument("--port", type=int, default=8070)
     parser.add_argument("--results-dir", type=Path, help="Reuse a private results directory.")
     args = parser.parse_args()
+    if not 1 <= args.port <= 65535:
+        parser.error("Port must be between 1 and 65535.")
     if not shutil.which("ffmpeg"):
         parser.error("FFmpeg is required. Install it with brew install ffmpeg.")
 
