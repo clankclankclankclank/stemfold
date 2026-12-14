@@ -217,6 +217,8 @@ def create_app(results_dir):
                 return jsonify(error="This track has expired. Split the audio again."), 404
             except AudioError as exc:
                 return jsonify(error=str(exc)), 400
+            except (wave.Error, EOFError, OSError):
+                return jsonify(error="This track could not be read. Split the audio again."), 422
         return send_from_directory(job_dir, f"{name}.wav", mimetype="audio/wav", max_age=0)
 
     return app
