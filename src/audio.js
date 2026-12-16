@@ -24,6 +24,36 @@ async function checkDuration(url) {
   }
 }
 
+// Warm the same Cache Storage entry used by web-audio-separation 0.3.1.
+// Without Cache Storage, leave the download to the library to avoid fetching twice.
+export async function prepareModel(url, onProgress) {
+  if (!globalThis.caches) return;
+  let cache;
+  try {
+    cache = await caches.open('web-demix2-models');
+    if (await cache.match(url)) return;
+  } catch { return; }
+  const response = await fetch(url);
+  if (!response.ok) throw new Error('Model download failed. Check your connection and retry.');
+  const total = Number(response.headers.get('content-length'));
+  let bytes = 0;
+  const stream = response.body?.pipeThrough(new TransformStream({
+    transform(chunk, controller) {
+      bytes += chunk.byteLength;
+      onProgress({
+        label: 'Downloading model · ' + (bytes / 1048576).toFixed(1) + ' MB',
+        fraction: total > 0 ? Math.min(bytes / total, 1) : undefined,
+      });
+      controller.enqueue(chunk);
+    },
+  }));
+  try {
+    await cache.put(url, stream ? new Response(stream, { headers: response.headers }) : response);
+  } catch {
+    onProgress({ label: 'Cache unavailable. Loading directly…' });
+  }
+}
+
 export async function splitAudio(file, mode, onProgress) {
   if (mode !== 'browser') {
     const body = new FormData();
@@ -43,17 +73,18 @@ export async function splitAudio(file, mode, onProgress) {
     onProgress({ label: 'Reading audio…' });
     await checkDuration(input);
     onProgress({ label: 'Loading separation model…' });
-    const { createSeparator } = await import('web-audio-separation');
+    const { createSeparator, MODEL_REGISTRY } = await import('web-audio-separation');
+    await prepareModel(MODEL_REGISTRY['UVR-MDX-NET-Voc_FT'].downloadUrl, onProgress);
     const separator = createSeparator('UVR-MDX-NET-Voc_FT', {
       common: {
         logLevel: 'warn',
         onProgress({ stage, fraction }) {
           const labels = {
-            'loading-model': 'Loading separation model…',
+            'loading-model': 'Starting the audio engine…',
             demixing: 'Separating vocals and instruments…',
             'writing-output': 'Preparing WAV tracks…',
           };
-          onProgress({ label: labels[stage], fraction: stage === 'demixing' ? fraction : undefined });
+          onProgress({ label: labels[stage], fraction: stage === 'loading-model' && !fraction ? undefined : fraction });
         },
       },
     });

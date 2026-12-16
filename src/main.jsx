@@ -109,11 +109,11 @@ function App() {
                     <option value="browser">Browser · MDX-Net</option>
                   </select>
                 </label>
-              ) : <p className="engine-note">First split downloads the browser model.</p>}
+              ) : <p className="engine-note">The first split downloads a model and runtime. The model is reused when browser storage is available.</p>}
               <button className="button primary" type="submit" disabled={!file || Boolean(progress)}>
                 {progress ? 'Splitting audio…' : 'Split audio'} <ArrowRight size={18} />
               </button>
-              {progress && <div className="progress"><p role="status">{progress.label}</p>
+              {progress && <div className="progress"><p role="status">{progress.label}{Number.isFinite(progress.fraction) && ` · ${Math.round(progress.fraction * 100)}%`}</p>
                 <progress aria-label="Separation progress" value={progress.fraction} max="1" /></div>}
               {error && <p className="error" role="alert">{error}</p>}
             </form>
