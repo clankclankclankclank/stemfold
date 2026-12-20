@@ -20,3 +20,5 @@ test('first transfer, missing length and cached models', async t => {
 });
 
 test('invalid local health response does not block browser engine',async t=>{globalThis.location={hostname:'localhost'};const {localEngineAvailable}=await import('./src/audio.js');t.mock.method(globalThis,'fetch',async()=>new Response('not json'));assert.equal(await localEngineAvailable(),false);});
+
+test('invalid trim ranges fail before network access',async()=>{globalThis.location={hostname:'localhost'};const {selectionUrl}=await import('./src/audio.js');await assert.rejects(selectionUrl('blob:x',NaN,4),/valid trim range/);await assert.rejects(selectionUrl('/track',5,4),/valid trim range/);});

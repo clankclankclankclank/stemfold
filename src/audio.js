@@ -153,6 +153,7 @@ function trimPcmWav(wav, start, end) {
 }
 
 export async function selectionUrl(track, start, end, signal) {
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start) throw new Error("Choose a valid trim range.");
   if (!track.startsWith('blob:')) return `${track}?${new URLSearchParams({ start, end })}`;
   const response = await fetch(track, { signal });
   const bytes = await response.arrayBuffer();
