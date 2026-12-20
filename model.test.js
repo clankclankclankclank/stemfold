@@ -18,3 +18,5 @@ test('first transfer, missing length and cached models', async t => {
   assert.equal(updates[1].fraction,undefined);
   assert.equal(cache.get('known'),'bytes');
 });
+
+test('invalid local health response does not block browser engine',async t=>{globalThis.location={hostname:'localhost'};const {localEngineAvailable}=await import('./src/audio.js');t.mock.method(globalThis,'fetch',async()=>new Response('not json'));assert.equal(await localEngineAvailable(),false);});

@@ -2,8 +2,13 @@ export const localHost = ['localhost', '127.0.0.1'].includes(location.hostname);
 
 export async function localEngineAvailable(signal) {
   if (!localHost) return false;
-  const response = await fetch('/health', { signal });
-  return response.ok && (await response.json()).engine === 'mlx';
+  try {
+    const response = await fetch('/health', { signal });
+    return response.ok && (await response.json()).engine === 'mlx';
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    return false;
+  }
 }
 
 async function checkDuration(url) {
