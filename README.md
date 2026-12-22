@@ -1,8 +1,21 @@
-# Stemfold
+<p align="center"><img src="public/stemfold.svg" alt="Stemfold logo" width="96"></p>
+<h1 align="center">Stemfold</h1>
+<p align="center">Separate a song into vocals and instrumental, on your own device.</p>
+<p align="center"><a href="https://stemfold.vercel.app/"><strong>Open Stemfold</strong></a></p>
 
-[Open Stemfold](https://stemfold.vercel.app/)
+<p align="center">
+  <img src="branding/badges/react.svg" alt="React">
+  <img src="branding/badges/vite.svg" alt="Vite">
+  <img src="branding/badges/js.svg" alt="JavaScript">
+  <img src="branding/badges/python.svg" alt="Python">
+</p>
 
-Stemfold separates a mixed audio file into **vocals** and **instrumental**, then lets you preview, trim and export either stem as a WAV. The React workspace runs on Vercel and processes audio on the listener’s device. An optional Python engine gives Apple Silicon Macs access to the original RoFormer modes.
+## What you can do
+
+- Split a mixed audio file into a vocal track and an instrumental track.
+- Preview each track, trim it with handles or exact times, and download it as WAV.
+- Work without uploading your music. The web app runs the separation model in your browser.
+- Run higher-quality RoFormer models through an optional local engine on Apple Silicon Macs.
 
 ## Use the app
 
@@ -25,11 +38,13 @@ The hosted app downloads model and runtime assets. It never sends the source rec
 
 The Python engine binds to loopback. It decodes input with FFmpeg and runs one separation job at a time. Its WAV URLs are temporary. Older jobs are cleaned up on subsequent uploads, and the default temporary results directory is removed on normal shutdown.
 
-## Development
+## Run locally
 
-Use Node.js 24 LTS and npm. The frontend works by itself.
+Use **Node.js 24 LTS** and npm. The frontend works by itself.
 
 ```sh
+git clone https://github.com/clankclankclankclank/stemfold.git
+cd stemfold
 npm ci
 npm run dev
 ```
@@ -40,6 +55,8 @@ Vite prints the local URL. To build and serve the production bundle locally:
 npm run build
 npm run preview
 ```
+
+Run the tests with `node --test model.test.js`.
 
 ### Optional Apple Silicon engine
 
@@ -66,13 +83,13 @@ Open <http://localhost:8070/>. Flask serves the built React app and its audio en
 
 Errors from the split and trim endpoints use an `error` string in JSON. An invalid trim range returns HTTP 400. A concurrent split returns HTTP 409.
 
-## Vercel
+## Deploy to Vercel
 
-Import the private GitHub repository into Vercel and select the **Vite** preset. The root directory is the repository root. Vercel installs npm dependencies, runs `npm run build`, and serves `dist/`. No environment variables or Vercel Functions are required.
+Import your fork into Vercel and select the **Vite** preset. The root directory is the repository root. Vercel installs npm dependencies, runs `npm run build`, and serves `dist/`. No environment variables or Vercel Functions are required.
 
 The response headers in `vercel.json` enable cross-origin isolation for threaded WebAssembly. Keep both headers if moving the frontend to another host. Cross-origin model and runtime assets also need compatible CORS headers.
 
-The Vercel site uses the browser engine. The Python engine requires an Apple Silicon Mac and runs separately on localhost. GitHub repository visibility and Vercel deployment access are managed separately.
+The Vercel site uses the browser engine. The Python engine requires an Apple Silicon Mac and runs separately on localhost.
 
 ## Project layout
 
@@ -95,3 +112,7 @@ The Vercel site uses the browser engine. The Python engine requires an Apple Sil
 ## Credits
 
 Browser separation uses [web-audio-separation](https://github.com/incidentist/web-audio-separation), [ONNX Runtime Web](https://onnxruntime.ai/docs/get-started/with-javascript/web.html), and the [Ultimate Vocal Remover](https://github.com/Anjok07/ultimatevocalremovergui) MDX model. The macOS engine uses [MLX Audio Separator](https://github.com/ssmall256/mlx-audio-separator), with models from [ZFTurbo and Gabox](https://huggingface.co/ssmall256/mlx-audio-separator). Model weights are downloaded at runtime and are outside this repository.
+
+## License
+
+Stemfold is available under the [MIT License](LICENSE). Models and dependencies keep their own licenses.
